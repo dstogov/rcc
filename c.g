@@ -1196,6 +1196,8 @@ unary_expression(rcc_ctx *rcc, c_value *val):
 		|	"__builtin_isunordered"
 		|	"__builtin_nan"
 		|	"__builtin_nanf"
+		|	"__builtin_nans"
+		|	"__builtin_nansf"
 		|	"__builtin_add_overflow"
 		|	"__builtin_add_overflow_p"
 		|	"__builtin_sadd_overflow"

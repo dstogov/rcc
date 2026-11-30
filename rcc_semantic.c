@@ -5114,6 +5114,52 @@ static ir_ref c_va_list_addr(rcc_ctx *rcc, c_value *val)
 #endif
 }
 
+static uint64_t _nan_tag(const char *s)
+{
+	uint64_t ret = 0;
+
+	if (*s == '0') {
+		s++;
+		if (*s == 'X' || *s == 'x') {
+			s++;
+			while (*s != 0) {
+				if (*s >= '0' && *s <= '9') {
+					ret = ret * 16 + *s - '0';
+				} else if (*s >= 'a' && *s <= 'f') {
+					ret = ret * 16 + (*s - 'a' + 10);
+				} else if (*s >= 'A' && *s <= 'F') {
+					ret = ret * 16 + (*s - 'A' + 10);
+				} else {
+					/* error */
+					return ret;
+				}
+				s++;
+		   }
+		} else {
+			while (*s != 0) {
+				if (*s >= '0' && *s <= '7') {
+					ret = ret * 8 + (*s - '0');
+				} else {
+					/* error */
+					return ret;
+				}
+				s++;
+		   }
+		}
+	} else {
+		while (*s != 0) {
+			if (*s >= '0' && *s <= '9') {
+				ret = ret * 10 + (*s - '0');
+			} else {
+				/* error */
+				return ret;
+			}
+			s++;
+	   }
+	}
+	return ret;
+}
+
 void c_do_builtin(rcc_ctx *rcc, c_value *val, c_name name, uint32_t num_args, c_value *args)
 {
 	rcc->c_last_call_func_type = NULL;
@@ -5534,6 +5580,7 @@ void c_do_builtin(rcc_ctx *rcc, c_value *val, c_name name, uint32_t num_args, c_
 		if (args[0].type != &c_type_string && args[0].type != &c_type_const_string) {
 			yy_error_fmt("wrong argument in %s() call", yy_sym2str(rcc, name));
 		}
+		v.u64 = (_nan_tag((char*)args[0].u.val.ptr) | 0x7FF8000000000000) & ~0x8000000000000000;
 		v.d = nan((char*)args[0].u.val.ptr);
 		c_value_set_const(val, &c_type_double, IR_DOUBLE, v);
 	} else if (name == YY___BUILTIN_NANF) {
@@ -5542,7 +5589,30 @@ void c_do_builtin(rcc_ctx *rcc, c_value *val, c_name name, uint32_t num_args, c_
 		if (args[0].type != &c_type_string && args[0].type != &c_type_const_string) {
 			yy_error_fmt("wrong argument in %s() call", yy_sym2str(rcc, name));
 		}
-		v.f = nanf((char*)args[0].u.val.ptr);
+		v.u32 = ((uint32_t)_nan_tag((char*)args[0].u.val.ptr) | 0x7FC00000) & ~0x80000000;
+		v.u32_hi = 0;
+		c_value_set_const(val, &c_type_float, IR_FLOAT, v);
+	} else if (name == YY___BUILTIN_NANS) {
+		ir_val v;
+		uint64_t tag;
+		if (num_args != 1) yy_error_fmt("wrong number of arguments in %s() call", yy_sym2str(rcc, name));
+		if (args[0].type != &c_type_string && args[0].type != &c_type_const_string) {
+			yy_error_fmt("wrong argument in %s() call", yy_sym2str(rcc, name));
+		}
+		tag = _nan_tag((char*)args[0].u.val.ptr);
+		if (tag == 0) tag = 0x4000000000000;
+		v.u64 = (tag | 0x7FF0000000000000) & ~0x8008000000000000;
+		c_value_set_const(val, &c_type_double, IR_DOUBLE, v);
+	} else if (name == YY___BUILTIN_NANSF) {
+		ir_val v;
+		uint32_t tag;
+		if (num_args != 1) yy_error_fmt("wrong number of arguments in %s() call", yy_sym2str(rcc, name));
+		if (args[0].type != &c_type_string && args[0].type != &c_type_const_string) {
+			yy_error_fmt("wrong argument in %s() call", yy_sym2str(rcc, name));
+		}
+		tag = (uint32_t)_nan_tag((char*)args[0].u.val.ptr);
+		if (tag == 0) tag = 0x200000;
+		v.u32 = (tag | 0x7F800000) & ~0x80400000;
 		v.u32_hi = 0;
 		c_value_set_const(val, &c_type_float, IR_FLOAT, v);
 	} else if (name == YY___BUILTIN_ISUNORDERED) {

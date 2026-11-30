@@ -219,6 +219,8 @@
 	_("__builtin_memset",              YY___BUILTIN_MEMSET)            \
 	_("__builtin_nan",                 YY___BUILTIN_NAN)               \
 	_("__builtin_nanf",                YY___BUILTIN_NANF)              \
+	_("__builtin_nans",                YY___BUILTIN_NANS)              \
+	_("__builtin_nansf",               YY___BUILTIN_NANSF)             \
 	_("__builtin_add_overflow",        YY___BUILTIN_ADD_OVERFLOW)      \
 	_("__builtin_add_overflow_p",      YY___BUILTIN_ADD_OVERFLOW_P)    \
 	_("__builtin_sadd_overflow",       YY___BUILTIN_SADD_OVERFLOW)     \

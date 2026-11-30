@@ -1,0 +1,111 @@
+--TEST--
+Nan 001: __builtin_nan*()
+--ARGS--
+--emit-ir
+--CODE--
+int printf(const char *, ...);
+__attribute__((noinline)) void t1(double a, double b, double c, double d) {
+	printf("%g %g %g %g\n", a, b, c, d);
+}
+__attribute__((noinline)) void t2(float a, float b, float c, float d) {
+	printf("%g %g %g %g\n", a, b, c, d);
+}
+int main() {
+	t1(	-__builtin_nan(""), __builtin_nan(""),
+		-__builtin_nans(""), __builtin_nans(""));
+	t1(-__builtin_nan("0xffffffffffffffff"), __builtin_nan("0xffffffffffffffff"),
+		-__builtin_nans("0xffffffffffffffff"), __builtin_nans("0xffffffffffffffff"));
+	t1(	-__builtin_nan("0x1"), __builtin_nan("0x2"),
+		-__builtin_nans("0x3"), __builtin_nans("0x4"));
+	t2(	-__builtin_nanf(""), __builtin_nanf(""),
+		-__builtin_nansf(""), __builtin_nansf(""));
+	t2( -__builtin_nanf("0xffffffff"), __builtin_nanf("0xffffffff"),
+		-__builtin_nansf("0xffffffff"), __builtin_nansf("0xffffffff"));
+	t2( -__builtin_nanf("0x1"), __builtin_nanf("0x2"),
+		-__builtin_nansf("0x3"), __builtin_nansf("0x4"));
+	return 0;
+}
+--EXPECT--
+func @main(): int32_t;
+extern func @printf(uintptr_t, ...): int32_t;
+func @t1(double, double, double, double): void;
+func @t2(float, float, float, float): void;
+static const @str.1[13] = "%g %g %g %g\n\000";
+func @main(): int32_t
+{
+	uintptr_t c_1 = 0;
+	bool c_2 = 0;
+	bool c_3 = 1;
+	uintptr_t c_4 = func @t1(double, double, double, double): void;
+	double c_5 = -nan;
+	double c_6 = nan;
+	double c_7 = nan(0xfff4000000000000);
+	double c_8 = nan(0x7ff4000000000000);
+	double c_9 = nan(0xffffffffffffffff);
+	double c_10 = nan(0x7fffffffffffffff);
+	double c_11 = nan(0xfff7ffffffffffff);
+	double c_12 = nan(0x7ff7ffffffffffff);
+	double c_13 = nan(0xfff8000000000001);
+	double c_14 = nan(0x7ff8000000000002);
+	double c_15 = nan(0xfff0000000000003);
+	double c_16 = nan(0x7ff0000000000004);
+	uintptr_t c_17 = func @t2(float, float, float, float): void;
+	float c_18 = -nan;
+	float c_19 = nan;
+	float c_20 = nan(0xffa00000);
+	float c_21 = nan(0x7fa00000);
+	float c_22 = nan(0xffffffff);
+	float c_23 = nan(0x7fffffff);
+	float c_24 = nan(0xffbfffff);
+	float c_25 = nan(0x7fbfffff);
+	float c_26 = nan(0xffc00001);
+	float c_27 = nan(0x7fc00002);
+	float c_28 = nan(0xff800003);
+	float c_29 = nan(0x7f800004);
+	int32_t c_30 = 0;
+#BB1: end=l_14
+	l_1 = START(l_14);
+	l_2 = CALL/4(l_1, c_4, c_5, c_6, c_7, c_8);
+	l_4 = CALL/4(l_2, c_4, c_9, c_10, c_11, c_12);
+	l_6 = CALL/4(l_4, c_4, c_13, c_14, c_15, c_16);
+	l_8 = CALL/4(l_6, c_17, c_18, c_19, c_20, c_21);
+	l_10 = CALL/4(l_8, c_17, c_22, c_23, c_24, c_25);
+	l_12 = CALL/4(l_10, c_17, c_26, c_27, c_28, c_29);
+	l_14 = RETURN(l_12, c_30);
+}
+func @t1(double, double, double, double): void
+{
+	uintptr_t c_1 = 0;
+	bool c_2 = 0;
+	bool c_3 = 1;
+	uintptr_t c_4 = func @printf(uintptr_t, ...): int32_t;
+	uintptr_t c_5 = sym(@str.1);
+#BB1: end=l_8
+	l_1 = START(l_8);
+	double d_2 = PARAM(l_1, "a", 1);
+	double d_3 = PARAM(l_1, "b", 2);
+	double d_4 = PARAM(l_1, "c", 3);
+	double d_5 = PARAM(l_1, "d", 4);
+	int32_t d_6, l_6 = CALL/5(l_1, c_4, c_5, d_2, d_3, d_4, d_5);
+	l_8 = RETURN(l_6, null);
+}
+func @t2(float, float, float, float): void
+{
+	uintptr_t c_1 = 0;
+	bool c_2 = 0;
+	bool c_3 = 1;
+	uintptr_t c_4 = func @printf(uintptr_t, ...): int32_t;
+	uintptr_t c_5 = sym(@str.1);
+#BB1: end=l_12
+	l_1 = START(l_12);
+	float d_2 = PARAM(l_1, "a", 1);
+	float d_3 = PARAM(l_1, "b", 2);
+	float d_4 = PARAM(l_1, "c", 3);
+	float d_5 = PARAM(l_1, "d", 4);
+	double d_6 = FP2FP(d_2);
+	double d_7 = FP2FP(d_3);
+	double d_8 = FP2FP(d_4);
+	double d_9 = FP2FP(d_5);
+	int32_t d_10, l_10 = CALL/5(l_1, c_4, c_5, d_6, d_7, d_8, d_9);
+	l_12 = RETURN(l_10, null);
+}
