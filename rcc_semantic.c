@@ -4862,8 +4862,8 @@ void c_do_neg(rcc_ctx *rcc, c_value *v)
 			case IR_U64:
 				v->u.val.u64 = -v->u.val.u64;
 				break;
-			case IR_FLOAT:  v->u.val.f = -v->u.val.f; break;
-			case IR_DOUBLE: v->u.val.d = -v->u.val.d; break;
+			case IR_FLOAT:  v->u.val.u32 ^= (1LU << 31); break;
+			case IR_DOUBLE: v->u.val.u64 ^= (1LLU << 63); break;
 			default: IR_ASSERT(0); return;
 		}
 	}
