@@ -5581,7 +5581,6 @@ void c_do_builtin(rcc_ctx *rcc, c_value *val, c_name name, uint32_t num_args, c_
 			yy_error_fmt("wrong argument in %s() call", yy_sym2str(rcc, name));
 		}
 		v.u64 = (_nan_tag((char*)args[0].u.val.ptr) | 0x7FF8000000000000) & ~0x8000000000000000;
-		v.d = nan((char*)args[0].u.val.ptr);
 		c_value_set_const(val, &c_type_double, IR_DOUBLE, v);
 	} else if (name == YY___BUILTIN_NANF) {
 		ir_val v;
