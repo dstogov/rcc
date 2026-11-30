@@ -6720,6 +6720,14 @@ static const c_type *c_common_binop_type(rcc_ctx *rcc, yy_sym sym, c_value *op1,
 					return op1_type;
 				}
 				yy_warning("comparison between pointer and integer");
+				if (op2_type->size != op1_type->size) {
+					if (C_IS_TYPE_KIND_SIGNED(t2)) {
+						c_do_cvt(rcc, &c_type_ssize_t, IR_SSIZE_T, op2);
+					} else {
+						c_do_cvt(rcc, &c_type_size_t, IR_SIZE_T, op2);
+					}
+				}
+				c_do_cvt(rcc, op1_type, IR_ADDR, op2);
 				return op1_type;
 			} else if (t2 == C_TYPE_FUNC
 			 && (op1_type->pointer.type->kind == C_TYPE_VOID
@@ -6750,6 +6758,14 @@ static const c_type *c_common_binop_type(rcc_ctx *rcc, yy_sym sym, c_value *op1,
 					return op2_type;
 				}
 				yy_warning("comparison between pointer and integer");
+				if (op1_type->size != op2_type->size) {
+					if (C_IS_TYPE_KIND_SIGNED(t1)) {
+						c_do_cvt(rcc, &c_type_ssize_t, IR_SSIZE_T, op1);
+					} else {
+						c_do_cvt(rcc, &c_type_size_t, IR_SIZE_T, op1);
+					}
+				}
+				c_do_cvt(rcc, op2_type, IR_ADDR, op1);
 				return op2_type;
 			} else if (t1 == C_TYPE_FUNC
 			 && (op2_type->pointer.type->kind == C_TYPE_VOID
@@ -6770,6 +6786,14 @@ static const c_type *c_common_binop_type(rcc_ctx *rcc, yy_sym sym, c_value *op1,
 					return op1_type;
 				}
 				yy_warning("comparison between pointer and integer");
+				if (op2_type->size != op1_type->size) {
+					if (C_IS_TYPE_KIND_SIGNED(t2)) {
+						c_do_cvt(rcc, &c_type_ssize_t, IR_SSIZE_T, op2);
+					} else {
+						c_do_cvt(rcc, &c_type_size_t, IR_SIZE_T, op2);
+					}
+				}
+				c_do_cvt(rcc, op1_type, IR_ADDR, op2);
 				return op1_type;
 			}
 		}
@@ -6836,6 +6860,14 @@ static const c_type *c_common_binop_type(rcc_ctx *rcc, yy_sym sym, c_value *op1,
 					return op2_type;
 				}
 				yy_warning("comparison between pointer and integer");
+				if (op1_type->size != op2_type->size) {
+					if (C_IS_TYPE_KIND_SIGNED(t1)) {
+						c_do_cvt(rcc, &c_type_ssize_t, IR_SSIZE_T, op1);
+					} else {
+						c_do_cvt(rcc, &c_type_size_t, IR_SIZE_T, op1);
+					}
+				}
+				c_do_cvt(rcc, op2_type, IR_ADDR, op1);
 				return op2_type;
 			}
 		}
@@ -9565,7 +9597,16 @@ void c_do_label_value(rcc_ctx *rcc, c_value *res, c_name label_name)
 
 void c_do_computed_goto(rcc_ctx *rcc, c_value *v)
 {
-	ir_END_PHI_list(rcc->c_computed_goto, c_value_ref(rcc, v));
+	ir_ref ref;
+
+	if (v->type->kind == C_TYPE_POINTER) {
+		ref = c_value_ref(rcc, v);
+	} else if (c_value_is_const(v) && C_IS_TYPE_INT(v->type) && v->u.val.u64 == 0) {
+		ref = IR_NULL;
+	} else {
+		yy_error("computed goto must be pointer type");
+	}
+	ir_END_PHI_list(rcc->c_computed_goto, ref);
 	ir_BEGIN(IR_UNUSED);
 }
 
