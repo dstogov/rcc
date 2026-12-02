@@ -8876,6 +8876,26 @@ static ir_ref ir_repeat_code_block(ir_ctx *ctx, ir_ref start, ir_ref end, ir_ref
 	ir_insn *insn = &ctx->ir_base[start];
 	ir_list bp_list;
 
+
+	if (ctx->ir_base[1].op1 >= start) {
+		/* remove terminators from the list */
+		ir_ref ref = ctx->ir_base[1].op1;
+		ir_ref last = IR_UNUSED;
+
+		while (ref >= end) {
+			last = ref;
+			ref = ctx->ir_base[ref].op3;
+		}
+		while (ref >= start) {
+			ref = ctx->ir_base[ref].op3;
+		}
+		if (last) {
+			ctx->ir_base[last].op3 = ref;
+		} else {
+			ctx->ir_base[1].op1 = ref;
+		}
+	}
+
 	bp_list.len = 0;
 	IR_ASSERT(insn->op == IR_BEGIN);
 	xlat[0] = control;
