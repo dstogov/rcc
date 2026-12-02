@@ -75,6 +75,8 @@
 
 #define C_DUMP_C                      (1<<26)
 
+#define C_VERIFY_IR                   (1<<27)
+
 #define C_SINGLE_FILE                 (1<<29)
 #define C_DO_LINK_INTERNAL            (1<<30)
 #define C_DO_LINK_EXTERNAL            (1U<<31)
@@ -243,9 +245,9 @@ static void rcc_ir_codegen(rcc_ctx *rcc, c_name name, ir_ctx *ctx, c_sym *sym)
 		}
 	}
 
-#ifdef IR_DEBUG
-	ir_check(ctx);
-#endif
+	if ((rcc->c_flags & C_VERIFY_IR) && !ir_check(ctx)) {
+		yy_error("IR check failed");
+	}
 
 	size_t size;
 	void *entry;
@@ -375,9 +377,9 @@ void rcc_ir_compile(rcc_ctx *rcc, c_name name, c_dcl *d, c_sym *sym)
 		}
 	}
 
-#ifdef IR_DEBUG
-	ir_check(ctx);
-#endif
+	if ((rcc->c_flags & C_VERIFY_IR) && !ir_check(ctx)) {
+		yy_error("IR check failed");
+	}
 
 	if ((rcc->c_opt_flags & C_OPT_LEVEL) > 0 && (rcc->c_opt_flags & C_OPT_MEM2SSA)) {
 		ir_iter_cleanup(ctx);
@@ -465,9 +467,9 @@ void rcc_ir_compile(rcc_ctx *rcc, c_name name, c_dcl *d, c_sym *sym)
 			}
 		}
 
-#ifdef IR_DEBUG
-		ir_check(ctx);
-#endif
+		if ((rcc->c_flags & C_VERIFY_IR) && !ir_check(ctx)) {
+			yy_error("IR check failed");
+		}
 	}
 
 	if ((rcc->c_opt_flags & C_OPT_INLINE)
@@ -2136,6 +2138,11 @@ static void rcc_help(const char *cmd)
 		"                                 $ perf report -i perf.data.jitted\n"
 #endif
 		"IR Debugging Options:\n"
+#ifdef IR_DEBUG
+		"  --[no-]verify-ir           - verify IR after parsing and optimization (on by default)\n"
+#else
+		"  --[no-]verify-ir           - verify IR after parsing and optimization (off by default)\n"
+#endif
 		"  --save                     - save IR\n"
 		"  --save-cfg                 - save IR with information about CFG\n"
 		"  --save-cfg-map             - save IR with information about assigned basic-locks\n"
@@ -2570,6 +2577,10 @@ int main(int argc, const char **argv)
 	rcc->ir_debug_regset = 0xffffffffffffffff;
 	rcc->protected = 1;
 
+#ifdef IR_DEBUG
+	rcc->c_flags |= C_VERIFY_IR;
+#endif
+
 	ir_list_init(&src, 16);
 	ir_list_init(&def, 16);
 	for (i = 1; i < argc; i++) {
@@ -2620,6 +2631,10 @@ int main(int argc, const char **argv)
 			}
 		} else if (strcmp(argv[i], "-E") == 0) {
 			preprocess_only = 1;
+		} else if (strcmp(argv[i], "--verify-ir") == 0) {
+			rcc->c_flags |= C_VERIFY_IR;
+		} else if (strcmp(argv[i], "--no-verify-ir") == 0) {
+			rcc->c_flags &= ~C_VERIFY_IR;
 		} else if (strcmp(argv[i], "--emit-ir") == 0) {
 			rcc->c_flags |= C_DUMP_IR;
 			rcc->ir_save_flags |= IR_SAVE_CFG;
