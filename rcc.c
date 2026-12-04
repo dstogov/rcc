@@ -2138,11 +2138,6 @@ static void rcc_help(const char *cmd)
 		"                                 $ perf report -i perf.data.jitted\n"
 #endif
 		"IR Debugging Options:\n"
-#ifdef IR_DEBUG
-		"  --[no-]verify-ir           - verify IR after parsing and optimization (on by default)\n"
-#else
-		"  --[no-]verify-ir           - verify IR after parsing and optimization (off by default)\n"
-#endif
 		"  --save                     - save IR\n"
 		"  --save-cfg                 - save IR with information about CFG\n"
 		"  --save-cfg-map             - save IR with information about assigned basic-locks\n"
@@ -2178,6 +2173,10 @@ static void rcc_help(const char *cmd)
 		"  --debug-regset <bit-mask>  - restrict available register set\n"
 		"  --debug-bb-scheduling      - debug BB PLCEMENT optimization pass\n"
 		"  --debug-dessa              - debug SSA destruction\n"
+		"  --[no-]verify-ir           - verify IR after parsing and optimization (on by default)\n"
+		"  --[no-]abort-on-error      - abort on internal errors (on by default)\n"
+#else
+		"  --[no-]verify-ir           - verify IR after parsing and optimization (off by default)\n"
 #endif
 		"Utility Options\n"
 		"  --emit-llvm                - convert final IR to LLVM code (implementation is incomplete)\n"
@@ -2579,6 +2578,7 @@ int main(int argc, const char **argv)
 
 #ifdef IR_DEBUG
 	rcc->c_flags |= C_VERIFY_IR;
+	rcc->ir_flags |= IR_ABORT_ON_ERROR;
 #endif
 
 	ir_list_init(&src, 16);
@@ -2635,6 +2635,10 @@ int main(int argc, const char **argv)
 			rcc->c_flags |= C_VERIFY_IR;
 		} else if (strcmp(argv[i], "--no-verify-ir") == 0) {
 			rcc->c_flags &= ~C_VERIFY_IR;
+		} else if (strcmp(argv[i], "--abort-on-error") == 0) {
+			rcc->ir_flags |= IR_ABORT_ON_ERROR;
+		} else if (strcmp(argv[i], "--no-abort-on-error") == 0) {
+			rcc->ir_flags &= ~IR_ABORT_ON_ERROR;
 		} else if (strcmp(argv[i], "--emit-ir") == 0) {
 			rcc->c_flags |= C_DUMP_IR;
 			rcc->ir_save_flags |= IR_SAVE_CFG;
