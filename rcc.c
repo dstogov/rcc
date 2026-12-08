@@ -551,8 +551,15 @@ static void* c_linker_resolve_sym_name(ir_loader *loader, ir_ctx *ctx, ir_str _n
 
 	if (!rcc_needs_native_code(rcc)) return NULL;
 
-	IR_ASSERT(IR_IS_EXT_STR(_name));
-	id = IR_EXT_STR(_name);
+	if (EXPECTED(IR_IS_EXT_STR(_name))) {
+		id = IR_EXT_STR(_name);
+	} else {
+		size_t len;
+		const char *str = ir_get_strl(ctx, _name, &len);
+		id = yy_hash_find(rcc, str, len);
+		if (!id) return NULL;
+	}
+
 	sym = rcc->yy_hash.data[id].sym;
 	if (sym && (sym->linkage != C_LINK_INTERNAL && sym->linkage != C_LINK_EXTERNAL && sym->linkage != C_LINK_BUILTIN)) {
 		sym = c_global_sym(rcc, sym);
@@ -1133,6 +1140,13 @@ void rcc_init(rcc_ctx *rcc)
 	rcc_add_link(rcc, YY_MEMSET, "memset");
 #ifdef _WIN32
 	rcc_add_link_addr(rcc, YY_STRNDUP, "strndup", _strndup);
+# ifdef _WIN64
+	extern size_t __chkstk(size_t);
+	rcc_add_link_addr(rcc, YY___CHKSTK, "__chkstk", __chkstk);
+# else
+	extern size_t _chkstk(size_t);
+	rcc_add_link_addr(rcc, YY___CHKSTK, "__chkstk", _chkstk);
+# endif
 #endif
 #if defined(_WIN32) && !defined(_WIN64)
 	rcc_add_link_addr(rcc, YY__SETJMP, "_setjmp", _setjmp);

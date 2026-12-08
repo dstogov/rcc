@@ -302,6 +302,7 @@
 	_("memset",                        YY_MEMSET)                      \
 	_("strndup",                       YY_STRNDUP)                     \
 	_("abort",                         YY_ABORT)                       \
+	_("__chkstk",                      YY___CHKSTK)                    \
 	_("_setjmp",                       YY__SETJMP)                     \
 	_("main",                          YY_MAIN)                        \
 	/* GCC attributes */                                               \
