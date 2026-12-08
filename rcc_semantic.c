@@ -4721,6 +4721,17 @@ void c_do_post_op(rcc_ctx *rcc, yy_sym sym, c_value *v)
 		}
 		res_type = IR_ADDR;
 		type = IR_SIZE_T;
+	} else if (v->type->kind == C_TYPE_BOOL) {
+		if (sym == YY__PLUS_PLUS) {
+			ref = ir_OR(IR_BOOL, val.u.ref, IR_TRUE);
+		} else {
+			IR_ASSERT(sym == YY__MINUS_MINUS);
+			ref = ir_XOR(IR_BOOL, val.u.ref, IR_TRUE);
+		}
+		c_value_set_rval(&tmp, val.type, type, ref);
+		c_do_store(rcc, v, &tmp);
+		*v = val;
+		return;
 	} else if (IR_IS_TYPE_INT(type)) {
 		one.u64 = 1;
 	} else if (type == IR_DOUBLE) {
@@ -4768,6 +4779,16 @@ void c_do_pre_op(rcc_ctx *rcc, yy_sym sym, c_value *v)
 		}
 		res_type = IR_ADDR;
 		type = IR_SIZE_T;
+	} else if (v->type->kind == C_TYPE_BOOL) {
+		if (sym == YY__PLUS_PLUS) {
+			val.u.ref = ir_OR(IR_BOOL, val.u.ref, IR_TRUE);
+		} else {
+			IR_ASSERT(sym == YY__MINUS_MINUS);
+			val.u.ref = ir_XOR(IR_BOOL, val.u.ref, IR_TRUE);
+		}
+		c_do_store(rcc, v, &val);
+		*v = val;
+		return;
 	} else if (IR_IS_TYPE_INT(type)) {
 		one.u64 = 1;
 	} else if (type == IR_DOUBLE) {
