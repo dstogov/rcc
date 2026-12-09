@@ -11269,7 +11269,11 @@ void c_do_asm(rcc_ctx *rcc, c_value *asm_str, c_asm *a, int n)
 				}
 			} else {
 				if (op->flags & C_ASM_OP_MEM) {
-					if (c_value_is_lval(&op->val)) {
+					if (c_value_is_var(&op->val)) {
+						in[i] = ir_VADDR(op->val.u.ref);
+					} else if (c_value_is_reg(&op->val)) {
+						yy_error("cannot take address of register variable");
+					} else if (c_value_is_lval(&op->val)) {
 						in[i] = op->val.u.ref;
 					} else {
 						yy_error_fmt("\"__asm__\" memory input %d is not directly addressable", i);
@@ -11283,7 +11287,11 @@ void c_do_asm(rcc_ctx *rcc, c_value *asm_str, c_asm *a, int n)
 			if (op->flags & (C_ASM_OP_REG_INT|C_ASM_OP_REG_FP|C_ASM_OP_IMM_INT|C_ASM_OP_IMM_FP)) {
 				in[i] = c_value_ref(rcc, &op->val);
 			} else if (op->flags & C_ASM_OP_MEM) {
-				if (c_value_is_lval(&op->val)) {
+				if (c_value_is_var(&op->val)) {
+					in[i] = ir_VADDR(op->val.u.ref);
+				} else if (c_value_is_reg(&op->val)) {
+					yy_error("cannot take address of register variable");
+				} else if (c_value_is_lval(&op->val)) {
 					in[i] = op->val.u.ref;
 				} else {
 					yy_error_fmt("\"__asm__\" memory input %d is not directly addressable", i);
