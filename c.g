@@ -1326,16 +1326,18 @@ infix_expression(rcc_ctx *rcc, c_value *val, yy_sym prev): {c_value op2;}
 
 conditional_expression(rcc_ctx *rcc, c_value *val):        {ir_ref check;}
 	                                                       {bool orig_dead_code = rcc->c_dead_code;}
+	                                                       {uint32_t orig_labels_count;}
                                                            {c_value op2, op3;}
                                                            {c_value_clear(&op2);}
 	"?"                                                    {check = c_do_if(rcc, val);}
+	                                                       {orig_labels_count = rcc->c_labels_count;}
 	(	expression(rcc, &op2)                              {c_value_rval(rcc, &op2);}
 	)?
 	":"                                                    {c_do_if_else(rcc, check, orig_dead_code);}
 	unary_expression(rcc, &op3)
 	infix_expression(rcc, &op3, YY__BAR_BAR)?
 	conditional_expression(rcc, &op3)?                     {c_value_rval(rcc, &op3);}
-		                                                   {c_do_cond_op(rcc, val, &op2, &op3, check, orig_dead_code);}
+		                                                   {c_do_cond_op(rcc, val, &op2, &op3, check, orig_dead_code, orig_labels_count != rcc->c_labels_count);}
 ;
 
 assignment_expression(rcc_ctx *rcc, c_value *val):

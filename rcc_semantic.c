@@ -8166,7 +8166,7 @@ void c_do_bool_or_end(rcc_ctx *rcc, c_value *op1, c_value *op2, ir_ref if_ref)
 	}
 }
 
-void c_do_cond_op(rcc_ctx *rcc, c_value *cond, c_value *op1, c_value *op2, ir_ref if_ref, bool orig_dead_code)
+void c_do_cond_op(rcc_ctx *rcc, c_value *cond, c_value *op1, c_value *op2, ir_ref if_ref, bool orig_dead_code, bool has_labels)
 {
 	const c_type *type;
 	ir_ref end_op1_ref, end_op2_ref;
@@ -8252,6 +8252,8 @@ void c_do_cond_op(rcc_ctx *rcc, c_value *cond, c_value *op1, c_value *op2, ir_re
 				end_op1_ref = ir_END();
 			}
 		}
+
+return_merge:		
 		ir_MERGE_2(end_op1_ref, end_op2_ref);
 		ir_type t = c_type2ir(rcc, type);
 		c_value_set_rval(cond, type, t, ir_PHI_2(t, c_value_ref(rcc, op1), c_value_ref(rcc, op2)));
@@ -8260,8 +8262,10 @@ void c_do_cond_op(rcc_ctx *rcc, c_value *cond, c_value *op1, c_value *op2, ir_re
 		rcc->active_ctx->ir_base[if_ref].op2 = IR_UNUSED;
 		end_op2_ref = c_ir_END(rcc);
 
+       	if (has_labels && end_op1_ref && end_op2_ref) goto return_merge;
+
 return_op1:
-		if (end_op1_ref > 0) {
+ 		if (end_op1_ref > 0) {
 			ir_BEGIN(end_op1_ref);
 			if (op1->type != type) c_do_cvt(rcc, type, c_type2ir(rcc, type), op1);
 			if (c_value_is_const(op1)) {
@@ -8278,6 +8282,11 @@ return_op1:
 		IR_ASSERT(rcc->active_ctx->ir_base[if_ref].op2 == IR_FALSE);
 		rcc->active_ctx->ir_base[if_ref].op = IR_END;
 		rcc->active_ctx->ir_base[if_ref].op2 = IR_UNUSED;
+
+       	if (has_labels && end_op1_ref) {
+			end_op2_ref = c_ir_END(rcc);
+	       	goto return_merge;
+		}
 
 return_op2:
 		if (op2->type != type) c_do_cvt(rcc, type, c_type2ir(rcc, type), op2);
@@ -9415,6 +9424,7 @@ c_label *c_do_set_label(rcc_ctx *rcc, c_name name)
 		return NULL;
 	}
 
+	rcc->c_labels_count++;
 	label->vla_block = rcc->active_scope->last_vla_block;
 	if (label->src_list) {
 		ir_ref prev_input = IR_UNUSED;
@@ -11399,6 +11409,7 @@ void c_do_compile_start(rcc_ctx *rcc)
 	rcc->c_static_str_num = 0;
 	rcc->c_fixed_regset = 0;
 	rcc->c_label_num = 0;
+	rcc->c_labels_count = 0;
 
 	ir_strtab_init(&rcc->c_strtab, 256, 0);
 }
