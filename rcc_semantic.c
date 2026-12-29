@@ -5673,7 +5673,7 @@ void c_do_builtin(rcc_ctx *rcc, c_value *val, c_name name, uint32_t num_args, c_
 			type = (c_type*)args[0].type;
 		} else {
 			type = ir_arena_alloc(&rcc->c_arena, sizeof(c_type));
-			type->size = IR_VECTOR_SIZE(t);
+			type->size = IR_VECTOR_SIZE(len * args[0].type->vec.type->size);
 			type->kind = C_TYPE_VECTOR;
 			type->ir_type = IR_MAKE_VECTOR_TYPE(args[0].type->vec.type->ir_type, len);
 			type->flags = rcc->active_scope ? 0 : C_TYPE_GLOBAL;
