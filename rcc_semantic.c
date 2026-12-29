@@ -5660,6 +5660,7 @@ void c_do_builtin(rcc_ctx *rcc, c_value *val, c_name name, uint32_t num_args, c_
 		} else {
 			if (args[1].type->kind != C_TYPE_VECTOR) yy_error("second argument of __builtin_shuffle() must be a vector");
 			if (args[0].type->vec.type->kind != args[1].type->vec.type->kind) yy_error("first and second arguments of __builtin_shuffle() are vectors of different types");
+			if (args[0].type->vec.length != args[1].type->vec.length) yy_error("first and second arguments of __builtin_shuffle() are vectors of different length");
 			if (args[2].type->kind != C_TYPE_VECTOR || !C_IS_TYPE_INT(args[2].type->vec.type)) {
 				yy_error("third argument of __builtin_shuffle() must be an integer vector");
 			}
@@ -5685,9 +5686,9 @@ void c_do_builtin(rcc_ctx *rcc, c_value *val, c_name name, uint32_t num_args, c_
 
 		c_value_set_rval(val, type, t, ir_SHUFFLE(t, op1, op2, op3));
 	} else if (name == YY___BUILTIN_SHUFFLEVECTOR) {
-		ir_ref ref;
+		ir_ref ref, ref1, ref2;
 		ir_type t;
-		uint32_t len1, len2, len, i;
+		uint32_t len1, len2, len, i, j;
 		int8_t *ptr;
 		c_type *type;
 
@@ -5700,6 +5701,41 @@ void c_do_builtin(rcc_ctx *rcc, c_value *val, c_name name, uint32_t num_args, c_
 
 		len1 = args[0].type->vec.length;
 		len2 = args[1].type->vec.length;
+
+		ref1 = c_value_ref(rcc, &args[0]);
+		ref2 = c_value_ref(rcc, &args[1]);
+		if (len1 != len2) {
+			if (len1 > len2) {
+				t = IR_MAKE_VECTOR_TYPE(IR_I8, len1);
+				ref = ir_const_vector(rcc->active_ctx, t);
+				ptr = ir_long_const_ptr(rcc->active_ctx, ref);
+				for (i = 0; i < len1; i += len2) {
+					for (j = 0; j < len2; j++) {
+						*ptr = j;
+						ptr++;
+					}
+				}
+				ref = ir_long_const_commit(rcc->active_ctx, ref);
+				t = IR_MAKE_VECTOR_TYPE(args[0].type->vec.type->ir_type, len1);
+				ref2 = ir_SHUFFLE(t, ref2, ref2, ref);
+			} else {
+				t = IR_MAKE_VECTOR_TYPE(IR_I8, len2);
+				ref = ir_const_vector(rcc->active_ctx, t);
+				ptr = ir_long_const_ptr(rcc->active_ctx, ref);
+				ref = ir_const_vector(rcc->active_ctx, t);
+				ptr = ir_long_const_ptr(rcc->active_ctx, ref);
+				for (i = 0; i < len2; i += len1) {
+					for (j = 0; j < len1; j++) {
+						*ptr = j;
+						ptr++;
+					}
+				}
+				ref = ir_long_const_commit(rcc->active_ctx, ref);
+				t = IR_MAKE_VECTOR_TYPE(args[0].type->vec.type->ir_type, len2);
+				ref1 = ir_SHUFFLE(t, ref1, ref1, ref);
+			}
+		}
+
 		t = IR_MAKE_VECTOR_TYPE(IR_I8, len);
 		ref = ir_const_vector(rcc->active_ctx, t);
 		ptr = ir_long_const_ptr(rcc->active_ctx, ref);
@@ -5711,7 +5747,11 @@ void c_do_builtin(rcc_ctx *rcc, c_value *val, c_name name, uint32_t num_args, c_
 			   || args[i + 2].u.val.i64 == -1))) {
 				yy_error_fmt("%d-th argument of __builtin_shufflevector() is an invalid vector index", i + 3);
 			}
-			*ptr = (int8_t)args[i + 2].u.val.i8;
+			if (len1 >= len2 || args[i + 2].u.val.i8 < (int32_t)len1) {
+				*ptr = (int8_t)args[i + 2].u.val.i8;
+			} else {
+				*ptr = (int8_t)args[i + 2].u.val.i8 + (int8_t)(len2 - len1);
+			}
 			ptr++;
 		}
 		ref = ir_long_const_commit(rcc->active_ctx, ref);
@@ -5729,9 +5769,7 @@ void c_do_builtin(rcc_ctx *rcc, c_value *val, c_name name, uint32_t num_args, c_
 			type->vec.length = len;
 		}
 		t = c_type2ir(rcc, type);
-
-		c_value_set_rval(val, type, t,
-			ir_SHUFFLE(t, c_value_ref(rcc, &args[0]), c_value_ref(rcc, &args[1]), ref));
+		c_value_set_rval(val, type, t, ir_SHUFFLE(t, ref1, ref2, ref));
 	} else {
 		IR_ASSERT(0);
 	}
@@ -8253,7 +8291,7 @@ void c_do_cond_op(rcc_ctx *rcc, c_value *cond, c_value *op1, c_value *op2, ir_re
 			}
 		}
 
-return_merge:		
+return_merge:
 		ir_MERGE_2(end_op1_ref, end_op2_ref);
 		ir_type t = c_type2ir(rcc, type);
 		c_value_set_rval(cond, type, t, ir_PHI_2(t, c_value_ref(rcc, op1), c_value_ref(rcc, op2)));
